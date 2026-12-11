@@ -1,0 +1,26 @@
+services:
+  underglow-relay:
+    build: .
+    container_name: underglow-relay
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      RELAY_TOKEN: ${RELAY_TOKEN:-}
+      LAT: ${LAT:-39.9042}
+      LON: ${LON:-116.4074}
+      UTC_OFFSET: ${UTC_OFFSET:-8}
+      DEFAULT_BRIGHTNESS: ${DEFAULT_BRIGHTNESS:-60}
+      DEFAULT_COLOR: ${DEFAULT_COLOR:-16777215}
+      KEEPALIVE: ${KEEPALIVE:-0}
+      NIGHT_START: ${NIGHT_START:-}
+      NIGHT_END: ${NIGHT_END:-}
+      MI_UID: ${MI_UID:-}
+      MI_SSECURITY: ${MI_SSECURITY:-}
+      MI_SERVICE_TOKEN: ${MI_SERVICE_TOKEN:-}
+      MI_DEVICE_ID: ${MI_DEVICE_ID:-}
+      MI_DID: ${MI_DID:-}
+      DATA_DIR: /data
+    volumes:
+      - ./data:/data

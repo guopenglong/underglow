@@ -1,0 +1,18 @@
+# 运行时数据：含小米账号凭据（session.json）与用户偏好
+data/
+
+# 本地环境变量：含 RELAY_TOKEN 与 MI_* 凭据
+.env
+
+# 工具与缓存
+.workbuddy-ai/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# 系统垃圾
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#080a0f">
+<title>小米底盘灯</title>
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#07090e; --card:rgba(22,26,36,.82); --line:rgba(255,255,255,.08);
+    --txt:#eef2f9; --dim:#8b95a8; --accent:#7a5cff; --ok:#3ddc97; --bad:#ff6b6b;
+    --radius:22px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--txt);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;
+    overscroll-behavior-y:contain}
+  body{
+    min-height:100dvh;
+    background:
+      radial-gradient(900px 500px at 50% -10%, color-mix(in srgb, var(--accent) 26%, transparent) 0%, transparent 62%),
+      radial-gradient(700px 400px at 100% 100%, rgba(77,141,255,.10) 0%, transparent 60%),
+      var(--bg);
+    transition:background .45s ease;
+    padding:env(safe-area-inset-top) 16px calc(28px + env(safe-area-inset-bottom));
+  }
+  .app{max-width:520px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 2px 14px}
+  .brand{display:flex;flex-direction:column;gap:2px}
+  .brand h1{font-size:19px;margin:0;letter-spacing:.3px;font-weight:650}
+  .brand span{font-size:12px;color:var(--dim)}
+  .pill{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;
+    background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:12px;color:var(--dim)}
+  .dot{width:8px;height:8px;border-radius:50%;background:#5b6475}
+  .dot.ok{background:var(--ok);box-shadow:0 0 12px var(--ok)}
+  .dot.bad{background:var(--bad)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px;margin-bottom:14px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    box-shadow:0 12px 32px rgba(0,0,0,.32)}
+  .label{font-size:12px;color:var(--dim);letter-spacing:.4px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .hidden{display:none!important}
+
+  /* power */
+  .hero{display:flex;align-items:center;gap:18px}
+  .power{width:92px;height:92px;flex:0 0 92px;border-radius:50%;border:1px solid rgba(255,255,255,.16);
+    background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.02));
+    display:grid;place-items:center;cursor:pointer;transition:.25s;position:relative}
+  .power svg{width:38px;height:38px;stroke:#9aa4b6;transition:.25s}
+  .power.on{background:radial-gradient(circle at 35% 30%, color-mix(in srgb,var(--accent) 80%, white 8%), var(--accent) 62%, #2a2140);
+    box-shadow:0 0 42px color-mix(in srgb,var(--accent) 55%, transparent), inset 0 1px 0 rgba(255,255,255,.35);
+    border-color:transparent}
+  .power.on svg{stroke:#fff}
+  .power:active{transform:scale(.95)}
+  .hero-info{min-width:0;flex:1}
+  .hero-info .name{font-size:20px;font-weight:640;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hero-info .sub{font-size:12.5px;color:var(--dim);margin-top:3px}
+  .state-line{display:flex;gap:6px;align-items:center;margin-top:9px;flex-wrap:wrap}
+  .tag{font-size:11px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.06);color:#aab4c6}
+  .tag.live{background:color-mix(in srgb,var(--accent) 26%, transparent);color:#fff}
+
+  /* effects */
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+  .seg button{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.04);
+    color:#aeb8c9;border-radius:14px;padding:12px 4px;font-size:13.5px;font-weight:520;cursor:pointer;
+    transition:.2s;touch-action:manipulation}
+  .seg button .ico{display:block;font-size:17px;margin-bottom:3px;line-height:1}
+  .seg button.active{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 70%, white 4%),var(--accent));
+    color:#fff;border-color:transparent;box-shadow:0 8px 22px color-mix(in srgb,var(--accent) 38%, transparent)}
+  .seg button:active{transform:scale(.97)}
+
+  /* sliders */
+  input[type=range]{width:100%;height:34px;background:transparent;-webkit-appearance:none;appearance:none;margin:6px 0 0}
+  input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:99px;
+    background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 40%, #2b3242))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;
+    background:#fff;margin-top:-9px;box-shadow:0 2px 10px rgba(0,0,0,.45);border:0}
+  input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:#2b3242}
+  input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:#fff}
+
+  /* color wheel */
+  .wheel-wrap{display:flex;justify-content:center;margin:16px 0 8px}
+  .wheel{position:relative;width:min(76vw,286px);aspect-ratio:1;border-radius:50%;touch-action:none;
+    background:conic-gradient(from 90deg,#ff0000,#ffff00,#00ff00,#00ffff,#0000ff,#ff00ff,#ff0000);
+    box-shadow:0 18px 50px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.08)}
+  .wheel::after{content:"";position:absolute;inset:0;border-radius:50%;
+    background:radial-gradient(circle,#fff 0%,rgba(255,255,255,.92) 18%,rgba(255,255,255,0) 72%)}
+  .knob{position:absolute;width:24px;height:24px;border-radius:50%;border:3px solid #fff;
+    transform:translate(-50%,-50%);box-shadow:0 2px 12px rgba(0,0,0,.55),0 0 0 2px rgba(0,0,0,.25);
+    pointer-events:none;z-index:2}
+  .picked{display:flex;align-items:center;gap:12px;margin-top:14px}
+  .swatch{width:46px;height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.18);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+  .picked .hex{font:600 15px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.6px}
+  .picked .hint{font-size:11.5px;color:var(--dim);margin-top:2px}
+
+  .btn{width:100%;border:0;border-radius:15px;padding:14px;font:600 15px/1 inherit;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 78%, white 5%),var(--accent));
+    color:#fff;box-shadow:0 10px 26px color-mix(in srgb,var(--accent) 32%, transparent);
+    cursor:pointer;touch-action:manipulation}
+  .btn:active{transform:scale(.985)}
+  .btn.ghost{background:rgba(255,255,255,.05);border:1px solid var(--line);color:#c3cbd9;box-shadow:none;font-weight:500}
+
+  /* presets */
+  .presets{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:12px}
+  .preset{aspect-ratio:1;border-radius:50%;border:2px solid transparent;position:relative;cursor:pointer;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+  .preset.active{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.14)}
+  .preset span{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font-size:9.5px;
+    color:var(--dim);white-space:nowrap}
+
+  /* login */
+  .qr-box{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:14px}
+  .qr-box img{width:min(66vw,230px);aspect-ratio:1;background:#fff;border-radius:16px;padding:9px}
+  .muted{color:var(--dim);font-size:13px}
+
+  details{border-top:1px solid var(--line);margin-top:6px;padding-top:14px}
+  details summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;
+    align-items:center;color:#aab4c6;font-size:13.5px}
+  details summary::-webkit-details-marker{display:none}
+  details summary::after{content:"›";font-size:20px;color:#5f6a7e;transform:rotate(90deg);transition:.2s}
+  details[open] summary::after{transform:rotate(-90deg)}
+  .adv{padding-top:12px;display:flex;flex-direction:column;gap:12px}
+  .adv-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .switch{width:50px;height:30px;border-radius:99px;background:#2a3140;border:1px solid var(--line);
+    position:relative;cursor:pointer;flex:0 0 50px;transition:.2s}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
+    background:#8d97a9;transition:.2s}
+  .switch.on{background:color-mix(in srgb,var(--accent) 65%, #222)}
+  .switch.on::after{left:23px;background:#fff}
+  .num{width:74px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;
+    color:var(--txt);padding:8px 10px;font:inherit;text-align:center}
+  .logs{font:11.5px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;color:#97a1b4;white-space:pre-wrap;
+    max-height:190px;overflow:auto;margin-top:12px;word-break:break-word}
+
+  .toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
+    background:rgba(30,36,48,.96);border:1px solid var(--line);color:#e9eef7;padding:11px 16px;border-radius:12px;
+    font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:86vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.bad{border-color:rgba(255,107,107,.4);color:#ffd4d4}
+
+  @media (min-width:560px){ .presets{grid-template-columns:repeat(6,1fr)} }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>小米底盘灯</h1>
+      <span>MIoT 云端中转 · 手机控制台</span>
+    </div>
+    <div class="pill"><span id="dot" class="dot"></span><span id="stateText">连接中</span></div>
+  </header>
+
+  <!-- 登录 -->
+  <section id="loginCard" class="card hidden">
+    <div class="row">
+      <div>
+        <div class="label">小米账号</div>
+        <div style="font-size:18px;font-weight:620;margin-top:2px">未登录</div>
+      </div>
+      <button id="startLogin" class="btn" style="width:auto;padding:12px 18px">扫码登录</button>
+    </div>
+    <div id="qrBox" class="qr-box hidden">
+      <img id="qrImg" alt="米家扫码登录">
+      <div class="muted">米家 App → 右上角扫一扫 → 确认</div>
+      <div id="loginMsg" class="muted"></div>
+    </div>
+  </section>
+
+  <!-- 电源/状态 -->
+  <section id="powerCard" class="card hidden">
+    <div class="hero">
+      <button id="powerBtn" class="power" aria-label="开关灯">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round">
+          <path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/>
+        </svg>
+      </button>
+      <div class="hero-info">
+        <div id="devName" class="name">底盘灯</div>
+        <div id="devSub" class="sub">读取中…</div>
+        <div class="state-line">
+          <span id="powerTag" class="tag">未知</span>
+          <span id="effectTag" class="tag">常亮</span>
+          <span id="nightTag" class="tag">—</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 灯效 -->
+  <section id="effectCard" class="card hidden">
+    <div class="row">
+      <div class="label">灯效</div>
+      <div id="effectNow" class="label" style="color:#c9d2e0"></div>
+    </div>
+    <div class="seg" id="effects">
+      <button data-effect="steady"><span class="ico">●</span>常亮</button>
+      <button data-effect="breath-slow"><span class="ico">◐</span>呼吸慢</button>
+      <button data-effect="breath-fast"><span class="ico">◑</span>呼吸快</button>
+      <button data-effect="marquee"><span class="ico">✳</span>跑马灯</button>
+    </div>
+  </section>
+
+  <!-- 亮度 -->
+  <section id="brightCard" class="card hidden">
+    <div class="row">
+      <div class="label">亮度</div>
+      <div id="brVal" class="label" style="color:#e6ecf6">60</div>
+    </div>
+    <input id="brightness" type="range" min="0" max="100" step="1" value="60">
+  </section>
+
+  <!-- 调色盘 -->
+  <section id="paletteCard" class="card hidden">
+    <div class="row">
+      <div class="label">调色盘</div>
+      <div class="label">色相 / 饱和度 / 明度</div>
+    </div>
+    <div class="wheel-wrap">
+      <div id="wheel" class="wheel"><div id="knob" class="knob"></div></div>
+    </div>
+    <div class="picked">
+      <div id="swatch" class="swatch"></div>
+      <div>
+        <div id="hexText" class="hex">#FFFFFF</div>
+        <div class="hint">在色轮上拖动，右侧调明度</div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <div class="label">明度</div>
+      <div id="vVal" class="label">100</div>
+    </div>
+    <input id="value" type="range" min="15" max="100" step="1" value="100">
+    <button id="saveColor" class="btn" style="margin-top:14px">保存并应用这个颜色</button>
+  </section>
+
+  <!-- 预设 -->
+  <section id="presetCard" class="card hidden">
+    <div class="label">预设色</div>
+    <div id="presets" class="presets"></div>
+    <div style="height:10px"></div>
+  </section>
+
+  <!-- 高级 -->
+  <section id="advCard" class="card hidden">
+    <details>
+      <summary>自动化与设备</summary>
+      <div class="adv">
+        <div class="adv-row">
+          <div>
+            <div style="font-size:14px">保活</div>
+            <div class="label" style="margin-top:2px">每 160 秒 关→开 一次</div>
+          </div>
+          <div id="keepSwitch" class="switch"></div>
+        </div>
+        <div class="adv-row">
+          <div>
+            <div style="font-size:14px">超速关灯</div>
+            <div class="label" style="margin-top:2px">需要外部上报车速到 /speed</div>
+          </div>
+          <div id="overSwitch" class="switch"></div>
+        </div>
+        <div class="adv-row">
+          <div class="label">超速阈值</div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <input id="overKmh" class="num" type="number" min="0" max="200" inputmode="numeric">
+            <span class="label">km/h</span>
+          </div>
+        </div>
+        <div class="adv-row">
+          <div class="label">设备 did</div>
+          <div id="didText" class="label" style="font-family:ui-monospace,Menlo,monospace">—</div>
+        </div>
+        <div class="row">
+          <button id="btnDevices" class="btn ghost" style="width:auto;padding:10px 14px">重新识别设备</button>
+          <button id="btnLogout" class="btn ghost" style="width:auto;padding:10px 14px">退出账号</button>
+        </div>
+      </div>
+    </details>
+    <details>
+      <summary>运行日志</summary>
+      <div id="logs" class="logs">—</div>
+    </details>
+  </section>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const TOKEN = new URLSearchParams(location.search).get('token') || '';
+const PRESETS = {{ presets|tojson }};
+const $ = id => document.getElementById(id);
+const qs = p => p + (p.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(TOKEN) + '&_=' + Date.now();
+
+let S = null;
+let picked = {h: 0, s: 1, v: 1};
+let dirty = false;
+let pollTimer = null;
+let toastTimer = null;
+let brTimer = null;
+
+function toast(msg, bad) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.toggle('bad', !!bad);
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+async function api(path, opts) {
+  const res = await fetch(qs(path), Object.assign({cache: 'no-store'}, opts || {}));
+  if (res.status === 401) throw new Error('token 不对');
+  const ct = res.headers.get('content-type') || '';
+  const data = ct.includes('json') ? await res.json() : await res.text();
+  if (data && data.ok === false) throw new Error(data.error || '操作失败');
+  return data;
+}
+
+/* ---------- color math ---------- */
+function hsvToRgb(h, s, v) {
+  h = ((h % 360) + 360) % 360;
+  const c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c;
+  let r = 0, g = 0, b = 0;
+  if (h < 60) [r, g, b] = [c, x, 0];
+  else if (h < 120) [r, g, b] = [x, c, 0];
+  else if (h < 180) [r, g, b] = [0, c, x];
+  else if (h < 240) [r, g, b] = [0, x, c];
+  else if (h < 300) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+  return [(r + m) * 255, (g + m) * 255, (b + m) * 255].map(v => Math.round(v));
+}
+function rgbToHsv(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) {
+    if (mx === r) h = 60 * (((g - b) / d) % 6);
+    else if (mx === g) h = 60 * ((b - r) / d + 2);
+    else h = 60 * ((r - g) / d + 4);
+  }
+  if (h < 0) h += 360;
+  return [h, mx ? d / mx : 0, mx];
+}
+const hex2 = n => n.toString(16).padStart(2, '0');
+const rgbToHex = ([r, g, b]) => (hex2(r) + hex2(g) + hex2(b)).toUpperCase();
+const hexToRgb = hex => [parseInt(hex.slice(0,2),16), parseInt(hex.slice(2,4),16), parseInt(hex.slice(4,6),16)];
+
+function pickedHex() {
+  return rgbToHex(hsvToRgb(picked.h, picked.s, picked.v));
+}
+
+function renderPicked() {
+  const hex = pickedHex();
+  $('hexText').textContent = '#' + hex;
+  $('swatch').style.background = '#' + hex;
+  $('vVal').textContent = Math.round(picked.v * 100);
+  $('knob').style.left = (50 + Math.cos(picked.h * Math.PI / 180) * picked.s * 50) + '%';
+  $('knob').style.top = (50 + Math.sin(picked.h * Math.PI / 180) * picked.s * 50) + '%';
+  document.documentElement.style.setProperty('--accent', '#' + hex);
+}
+
+/* ---------- wheel ---------- */
+const wheel = $('wheel');
+function pickAt(e) {
+  const r = wheel.getBoundingClientRect();
+  const x = e.clientX - r.left - r.width / 2;
+  const y = e.clientY - r.top - r.height / 2;
+  let ang = Math.atan2(y, x) * 180 / Math.PI;
+  if (ang < 0) ang += 360;
+  picked.h = ang;
+  picked.s = Math.min(1, Math.hypot(x, y) / (r.width / 2));
+  dirty = true;
+  renderPicked();
+}
+let dragging = false;
+wheel.addEventListener('pointerdown', e => {
+  dragging = true;
+  wheel.setPointerCapture(e.pointerId);
+  pickAt(e);
+});
+wheel.addEventListener('pointermove', e => { if (dragging) pickAt(e); });
+['pointerup','pointercancel','pointerleave'].forEach(ev =>
+  wheel.addEventListener(ev, () => { dragging = false; }));
+
+$('value').addEventListener('input', e => {
+  picked.v = Math.max(0.15, Number(e.target.value) / 100);
+  dirty = true;
+  renderPicked();
+});
+
+$('saveColor').addEventListener('click', async () => {
+  const btn = $('saveColor');
+  btn.disabled = true;
+  try {
+    await api('/api/color', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({hex: pickedHex()})
+    });
+    dirty = false;
+    toast('已应用 #' + pickedHex());
+    await refresh();
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* ---------- effects ---------- */
+document.querySelectorAll('#effects button').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    try {
+      await api('/effect/' + btn.dataset.effect);
+      dirty = false;
+      toast('已切换到 ' + btn.textContent.trim());
+      await refresh();
+    } catch (e) { toast(e.message, true); }
+  });
+});
+
+$('powerBtn').addEventListener('click', async () => {
+  try {
+    await api(S && S.power ? '/off' : '/on');
+    await refresh();
+  } catch (e) { toast(e.message, true); }
+});
+
+$('brightness').addEventListener('input', e => {
+  $('brVal').textContent = e.target.value;
+});
+$('brightness').addEventListener('change', async e => {
+  try { await api('/brightness/' + e.target.value); await refresh(); }
+  catch (err) { toast(err.message, true); }
+});
+
+/* ---------- presets ---------- */
+function renderPresets() {
+  const box = $('presets');
+  box.innerHTML = '';
+  PRESETS.forEach(([name, value], i) => {
+    const el = document.createElement('div');
+    el.className = 'preset';
+    el.style.background = '#' + value.toString(16).padStart(6, '0');
+    el.innerHTML = '<span>' + name + '</span>';
+    el.title = name;
+    el.addEventListener('click', async () => {
+      try { await api('/preset/' + i); dirty = false; toast(name); await refresh(); }
+      catch (e) { toast(e.message, true); }
+    });
+    box.appendChild(el);
+  });
+}
+
+/* ---------- switches ---------- */
+function bindSwitch(el, getter, setter) {
+  el.addEventListener('click', async () => {
+    try {
+      await setter(!getter());
+      await refresh();
+    } catch (e) { toast(e.message, true); }
+  });
+}
+bindSwitch($('keepSwitch'), () => !!(S && S.keepalive), v => api('/keepalive/' + (v ? 1 : 0)));
+bindSwitch($('overSwitch'), () => !!(S && S.over_enabled), v => api('/over/' + (v ? 1 : 0)));
+
+$('overKmh').addEventListener('change', async e => {
+  try { await api('/over/threshold/' + e.target.value); toast('阈值已保存'); }
+  catch (err) { toast(err.message, true); }
+});
+
+$('btnLogout').addEventListener('click', async () => {
+  if (!confirm('退出小米账号？')) return;
+  try { await api('/api/logout', {method: 'POST'}); location.reload(); }
+  catch (e) { toast(e.message, true); }
+});
+
+$('btnDevices').addEventListener('click', async () => {
+  try {
+    const data = await api('/api/devices');
+    const list = data.devices || [];
+    if (!list.length) return toast('没有设备', true);
+    const msg = list.map((d, i) => `${i + 1}. ${d.name}${d.carlight ? '（底盘灯）' : ''}`).join('\n');
+    const idx = prompt('选择设备编号：\n' + msg, '1');
+    if (!idx) return;
+    const dev = list[Number(idx) - 1];
+    if (!dev) return toast('编号无效', true);
+    await api('/api/device', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(dev)
+    });
+    toast('已切换设备');
+    await refresh();
+  } catch (e) { toast(e.message, true); }
+});
+
+/* ---------- login ---------- */
+$('startLogin').addEventListener('click', async () => {
+  const btn = $('startLogin');
+  btn.disabled = true;
+  try {
+    await api('/api/login/start', {method: 'POST'});
+    $('qrBox').classList.remove('hidden');
+    $('loginMsg').textContent = '正在获取二维码…';
+    $('qrImg').src = qs('/api/login/qr.png');
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(async () => {
+      try {
+        const st = await api('/api/login/state');
+        if (st.login === 'ok') {
+          clearInterval(pollTimer); pollTimer = null;
+          await refresh();
+        } else if (st.login === 'error' || st.login === 'expired') {
+          clearInterval(pollTimer); pollTimer = null;
+          $('loginMsg').textContent = st.message || '二维码失效，请重新生成';
+        }
+      } catch (e) {}
+    }, 2000);
+  } catch (e) {
+    $('loginMsg').textContent = '生成失败：' + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* ---------- state ---------- */
+function applyState(s) {
+  S = s;
+  $('dot').className = 'dot ' + (s.logged_in ? 'ok' : 'bad');
+  $('stateText').textContent = s.logged_in ? '已连接' : '未登录';
+
+  $('loginCard').classList.toggle('hidden', !!s.logged_in);
+  ['powerCard','effectCard','brightCard','paletteCard','presetCard','advCard']
+    .forEach(id => $(id).classList.toggle('hidden', !s.logged_in));
+  if (!s.logged_in) {
+    if (s.login === 'pending') {
+      $('qrBox').classList.remove('hidden');
+      $('qrImg').src = qs('/api/login/qr.png');
+    }
+    return;
+  }
+
+  const on = s.power === true;
+  $('powerBtn').classList.toggle('on', on);
+  $('devName').textContent = s.name || ('设备 ' + (s.did || ''));
+  $('devSub').textContent = s.did ? ('did ' + s.did) : '未选择设备';
+  $('powerTag').textContent = on ? '● 亮着' : (s.power === false ? '● 灭着' : '● 读取中');
+  $('powerTag').classList.toggle('live', on);
+  $('effectTag').textContent = s.effect_name || '常亮';
+  $('effectTag').classList.toggle('live', s.effect !== 0);
+  $('nightTag').textContent = s.night ? '夜间' : '白天';
+
+  document.querySelectorAll('#effects button').forEach(b => {
+    b.classList.toggle('active', b.dataset.effect === effectKey(s.effect));
+  });
+  $('effectNow').textContent = s.marquee ? '跑马灯运行中' : '';
+
+  $('brVal').textContent = s.brightness;
+  if (document.activeElement !== $('brightness')) $('brightness').value = s.brightness;
+
+  if (!dirty) {
+    const [h, sa, v] = rgbToHsv(...hexToRgb(s.color_hex));
+    picked = {h, s: sa, v: Math.max(0.15, v)};
+    $('value').value = Math.round(picked.v * 100);
+    renderPicked();
+  }
+
+  document.querySelectorAll('.preset').forEach((el, i) => {
+    el.classList.toggle('active', (PRESETS[i][1] & 0xFFFFFF) === (s.color & 0xFFFFFF));
+  });
+
+  $('keepSwitch').classList.toggle('on', !!s.keepalive);
+  $('overSwitch').classList.toggle('on', !!s.over_enabled);
+  if (document.activeElement !== $('overKmh')) $('overKmh').value = s.over_kmh;
+  $('didText').textContent = s.did || '—';
+  $('logs').textContent = (s.logs || []).join('\n') || '—';
+  $('devName').title = s.name || '';
+}
+
+function effectKey(effect) {
+  return {0: 'steady', 4: 'breath-slow', 5: 'breath-fast', 3: 'marquee'}[effect] || 'steady';
+}
+
+async function refresh() {
+  try {
+    const s = await api('/api/state');
+    applyState(s);
+  } catch (e) {
+    $('dot').className = 'dot bad';
+    $('stateText').textContent = e.message === 'token 不对' ? 'token 错误' : '连接失败';
+  }
+}
+
+renderPresets();
+renderPicked();
+refresh();
+setInterval(refresh, 15000);
+</script>
+</body>
+</html>
